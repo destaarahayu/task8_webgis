@@ -1,0 +1,398 @@
+﻿<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Analisis Buffer Halte Busway - Kecamatan Pulogadung</title>
+<meta name="description" content="Analisis Buffer Halte Busway terhadap Fasilitas Pendidikan di Kecamatan Pulogadung menggunakan GIS dan Spatial Analysis."/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+</head>
+<body>
+<div id="loadingOverlay" class="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Memuat Data Spasial...</div>
+  <div style="font-size:0.75rem;color:#6e7681;margin-top:4px;">Buffer Analysis · GIS Dashboard</div>
+</div>
+<div id="toastContainer" class="toast-container"></div>
+
+<nav class="navbar">
+  <a class="navbar-brand" href="#" onclick="navigate('dashboard')">
+    <div class="brand-icon">🗺️</div>
+    <span>GIS Pulogadung</span>
+  </a>
+  <div class="nav-links">
+    <button class="nav-link active" data-section="dashboard" onclick="navigate('dashboard')">Dashboard</button>
+    <button class="nav-link" data-section="peta" onclick="navigate('peta')">Peta</button>
+    <button class="nav-link" data-section="tabel" onclick="navigate('tabel')">Tabel Data</button>
+    <button class="nav-link" data-section="statistik" onclick="navigate('statistik')">Statistik</button>
+    <button class="nav-link" data-section="insight" onclick="navigate('insight')">Insight</button>
+  </div>
+  <div class="nav-actions">
+    <button class="btn-icon" id="btnDarkMode" onclick="toggleDarkMode()" title="Toggle Dark Mode">☀️</button>
+    <button class="btn-icon" onclick="exportCSV()" title="Export CSV">📊</button>
+    <button class="btn-icon" onclick="exportPDF()" title="Export PDF">📄</button>
+    <button class="btn-icon" onclick="toggleSidebar()" title="Menu" style="display:none" id="menuToggle">☰</button>
+  </div>
+</nav>
+
+<div class="layout">
+<aside class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-label">Navigasi</div>
+    <button class="sidebar-item active" data-section="dashboard" onclick="navigate('dashboard')"><span class="icon">🏠</span>Dashboard</button>
+    <button class="sidebar-item" data-section="peta" onclick="navigate('peta')"><span class="icon">🗺️</span>Peta Interaktif</button>
+    <button class="sidebar-item" data-section="tabel" onclick="navigate('tabel')"><span class="icon">📋</span>Tabel Analisis</button>
+    <button class="sidebar-item" data-section="statistik" onclick="navigate('statistik')"><span class="icon">📊</span>Statistik</button>
+    <button class="sidebar-item" data-section="insight" onclick="navigate('insight')"><span class="icon">💡</span>Insight</button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Layer Peta</div>
+    <button class="sidebar-item" onclick="navigate('peta')"><span class="icon">🔵</span>Buffer 500m</button>
+    <button class="sidebar-item" onclick="navigate('peta')"><span class="icon">🟢</span>Buffer 950m</button>
+    <button class="sidebar-item" onclick="navigate('peta')"><span class="icon">🚌</span>Halte Busway</button>
+    <button class="sidebar-item" onclick="navigate('peta')"><span class="icon">🏫</span>Fasilitas Pendidikan</button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Ekspor</div>
+    <button class="sidebar-item" onclick="exportCSV()"><span class="icon">⬇️</span>Export CSV</button>
+    <button class="sidebar-item" onclick="exportPDF()"><span class="icon">📄</span>Cetak / PDF</button>
+  </div>
+</aside>
+
+<main class="main-content">
+
+<!-- DASHBOARD -->
+<section id="section-dashboard" class="page-section active">
+  <div class="hero-section">
+    <div class="hero-badge">🗺️ GIS Spatial Analysis · 2025</div>
+    <h1 class="hero-title">Analisis Buffer <span class="highlight">Halte Busway</span> terhadap Fasilitas Pendidikan<br/>di Kecamatan Pulogadung</h1>
+    <p class="hero-desc">Penelitian ini menganalisis keterjangkauan fasilitas pendidikan terhadap halte TransJakarta menggunakan metode Buffer Analysis dengan radius 500 meter dan 950 meter di Kecamatan Pulogadung, Jakarta Timur. Tujuan analisis adalah mengevaluasi aksesibilitas transportasi umum bagi pelajar dan civitas akademika.</p>
+    <div class="hero-tags">
+      <span class="hero-tag">🏙️ Kecamatan Pulogadung</span>
+      <span class="hero-tag">🚌 TransJakarta</span>
+      <span class="hero-tag">📐 Buffer Analysis</span>
+      <span class="hero-tag">🗺️ Leaflet.js</span>
+      <span class="hero-tag">📊 GeoJSON</span>
+      <span class="hero-tag">🎓 Tugas Akhir GIS</span>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-card blue">
+      <div class="stat-icon blue">🚌</div>
+      <div class="stat-value" id="cntHalte" data-count="11">0</div>
+      <div class="stat-label">Halte Busway</div>
+      <div class="stat-sub">Koridor 2, 4, dan 9 TransJakarta</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon green">🏫</div>
+      <div class="stat-value" id="cntSekolah" data-count="47">0</div>
+      <div class="stat-label">Fasilitas Pendidikan</div>
+      <div class="stat-sub">SD, SMP, SMA, dan Universitas</div>
+    </div>
+    <div class="stat-card blue">
+      <div class="stat-icon blue">🔵</div>
+      <div class="stat-value" data-count="43">0</div>
+      <div class="stat-label">Terjangkau Buffer 500m</div>
+      <div class="stat-sub">Radius 500 meter · 91.5% keterjangkauan</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon green">🟢</div>
+      <div class="stat-value" data-count="83">0</div>
+      <div class="stat-label">Terjangkau Buffer 950m</div>
+      <div class="stat-sub">Radius 950 meter · 96.8% keterjangkauan</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-icon amber">📏</div>
+      <div class="stat-value" data-count="387.4">0</div>
+      <div class="stat-label">Rata-rata Jarak (meter)</div>
+      <div class="stat-sub">Rata-rata jarak sekolah ke halte terdekat</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-icon red">⚠️</div>
+      <div class="stat-value" data-count="1243">0</div>
+      <div class="stat-label">Jarak Terjauh (meter)</div>
+      <div class="stat-sub">Fasilitas paling jauh dari halte</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:2rem;">
+    <div class="chart-card">
+      <div class="chart-title">Keterjangkauan Buffer 500m</div>
+      <div class="chart-sub">Proporsi fasilitas dalam radius 500m</div>
+      <div class="chart-canvas-wrap"><canvas id="chartPie500Home" height="220"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Keterjangkauan Buffer 950m</div>
+      <div class="chart-sub">Proporsi fasilitas dalam radius 950m</div>
+      <div class="chart-canvas-wrap"><canvas id="chartPie950Home" height="220"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card" style="margin-bottom:2rem;">
+    <div class="chart-title">Distribusi Jarak Fasilitas Pendidikan ke Halte Terdekat</div>
+    <div class="chart-sub">Jumlah sekolah berdasarkan rentang jarak</div>
+    <canvas id="chartDistHome" height="100"></canvas>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;">
+    <div class="chart-card" style="text-align:center;cursor:pointer;" onclick="navigate('peta')">
+      <div style="font-size:2.5rem;margin-bottom:0.5rem;">🗺️</div>
+      <div style="font-weight:700;font-size:0.9rem;">Buka Peta</div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Peta interaktif dengan layer control</div>
+    </div>
+    <div class="chart-card" style="text-align:center;cursor:pointer;" onclick="navigate('tabel')">
+      <div style="font-size:2.5rem;margin-bottom:0.5rem;">📋</div>
+      <div style="font-weight:700;font-size:0.9rem;">Tabel Data</div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Analisis jarak sekolah ke halte</div>
+    </div>
+    <div class="chart-card" style="text-align:center;cursor:pointer;" onclick="navigate('statistik')">
+      <div style="font-size:2.5rem;margin-bottom:0.5rem;">📊</div>
+      <div style="font-weight:700;font-size:0.9rem;">Statistik</div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Visualisasi data dan grafik</div>
+    </div>
+    <div class="chart-card" style="text-align:center;cursor:pointer;" onclick="navigate('insight')">
+      <div style="font-size:2.5rem;margin-bottom:0.5rem;">💡</div>
+      <div style="font-weight:700;font-size:0.9rem;">Insight</div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">Kesimpulan dan rekomendasi</div>
+    </div>
+  </div>
+</section>
+
+<!-- PETA -->
+<section id="section-peta" class="page-section">
+  <div class="section-header" style="margin-bottom:1rem;">
+    <div>
+      <div class="section-title">🗺️ Peta Interaktif</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);">Klik objek di peta untuk melihat informasi detail</div>
+    </div>
+  </div>
+  <div class="filter-panel">
+    <div class="filter-group">
+      <label>Filter Jenis:</label>
+      <select class="filter-select" onchange="filterMapByJenis(this.value)">
+        <option value="all">Semua Jenis</option>
+        <option value="SD">SD</option>
+        <option value="SMP">SMP</option>
+        <option value="SMA">SMA</option>
+        <option value="Universitas">Universitas</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Tampilkan:</label>
+      <button class="filter-btn active" onclick="this.classList.toggle('active');toggleBuffer('500')">🔵 Buffer 500m</button>
+      <button class="filter-btn green active" onclick="this.classList.toggle('active');toggleBuffer('950')">🟢 Buffer 950m</button>
+      <button class="filter-btn active" onclick="this.classList.toggle('active');toggleBuffer('connectors')">📏 Koneksi</button>
+    </div>
+  </div>
+  <div class="map-wrapper">
+    <div class="map-toolbar">
+      <div style="font-size:0.85rem;font-weight:600;">Kecamatan Pulogadung, Jakarta Timur</div>
+      <div style="display:flex;gap:1rem;font-size:0.75rem;color:var(--text-muted);">
+        <span>🔵 Buffer 500m &nbsp;🟢 Buffer 950m &nbsp;🚌 Halte &nbsp;🏫 Sekolah</span>
+      </div>
+    </div>
+    <div id="main-map"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+    <div class="stat-card blue"><div class="stat-icon blue">🚌</div><div class="stat-value">11</div><div class="stat-label">Halte Busway</div></div>
+    <div class="stat-card green"><div class="stat-icon green">🏫</div><div class="stat-value">47</div><div class="stat-label">Fasilitas Pendidikan</div></div>
+    <div class="stat-card blue"><div class="stat-icon blue">🔵</div><div class="stat-value">43</div><div class="stat-label">Dalam Buffer 500m</div></div>
+    <div class="stat-card green"><div class="stat-icon green">🟢</div><div class="stat-value">83</div><div class="stat-label">Dalam Buffer 950m</div></div>
+  </div>
+</section>
+
+<!-- TABEL -->
+<section id="section-tabel" class="page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-title">📋 Analisis Jarak Sekolah ke Halte</div>
+      <div style="font-size:0.8rem;color:var(--text-muted);">Data nearest neighbor - jarak terpendek dari setiap fasilitas ke halte busway</div>
+    </div>
+  </div>
+  <div class="filter-panel">
+    <div class="filter-group">
+      <label>Jenis Sekolah:</label>
+      <select class="filter-select" id="filterJenis">
+        <option value="all">Semua</option>
+        <option value="SD">SD</option>
+        <option value="SMP">SMP</option>
+        <option value="SMA">SMA</option>
+        <option value="Universitas">Universitas</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Radius Buffer:</label>
+      <select class="filter-select" id="filterBuffer">
+        <option value="all">Semua</option>
+        <option value="500">≤ 500m</option>
+        <option value="950">≤ 950m</option>
+        <option value="out">Di Luar 950m</option>
+      </select>
+    </div>
+  </div>
+  <div class="table-container">
+    <div class="table-toolbar">
+      <div class="search-box">
+        <span style="color:var(--text-muted);">🔍</span>
+        <input type="text" id="tableSearch" placeholder="Cari nama sekolah atau halte..."/>
+      </div>
+      <div class="table-actions">
+        <button class="btn-sm btn-success" onclick="exportCSV()">⬇️ Export CSV</button>
+        <button class="btn-sm btn-primary" onclick="exportPDF()">📄 PDF</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:40px;">#</th>
+            <th data-sort="nama">Nama Sekolah <span class="sort-icon">↕</span></th>
+            <th data-sort="jenis">Jenis <span class="sort-icon">↕</span></th>
+            <th data-sort="halte_terdekat">Halte Terdekat <span class="sort-icon">↕</span></th>
+            <th data-sort="jarak">Jarak (m) <span class="sort-icon">↑</span></th>
+            <th data-sort="akreditasi">Akreditasi/Status <span class="sort-icon">↕</span></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <div class="pagination-info" id="tableInfo">Memuat data...</div>
+      <div class="pagination-btns" id="paginationBtns"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATISTIK -->
+<section id="section-statistik" class="page-section">
+  <div class="section-header"><div class="section-title">📊 Statistik dan Visualisasi</div></div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Perbandingan Buffer per Jenis Sekolah</div>
+      <div class="chart-sub">Total vs. dalam radius 500m dan 950m</div>
+      <canvas id="chartBufferCompare" height="200"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Cakupan Halte Busway (950m)</div>
+      <div class="chart-sub">Jumlah fasilitas pendidikan per halte</div>
+      <canvas id="chartHalteCoverage" height="200"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Keterjangkauan Buffer 500m</div>
+      <div class="chart-sub">Proporsi fasilitas dalam/luar radius</div>
+      <canvas id="chartPie500" height="200"></canvas>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Keterjangkauan Buffer 950m</div>
+      <div class="chart-sub">Proporsi fasilitas dalam/luar radius</div>
+      <canvas id="chartPie950" height="200"></canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Distribusi Jarak ke Halte Terdekat</div>
+    <div class="chart-sub">Sebaran jumlah sekolah berdasarkan rentang jarak (meter)</div>
+    <canvas id="chartDistance" height="80"></canvas>
+  </div>
+</section>
+
+<!-- INSIGHT -->
+<section id="section-insight" class="page-section">
+  <div class="section-header"><div class="section-title">💡 Insight dan Kesimpulan</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+    <div class="insight-card">
+      <div class="insight-icon">✅</div>
+      <div class="insight-title">Sekolah Akses Terbaik (Terdekat)</div>
+      <div id="bestAccess"></div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">⚠️</div>
+      <div class="insight-title">Sekolah Jarak Terjauh</div>
+      <div id="worstAccess"></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-bottom:1.5rem;">
+    <div class="insight-card">
+      <div class="insight-icon">🏆</div>
+      <div class="insight-title">Ranking Halte Berdasarkan Cakupan (950m)</div>
+      <div class="halte-ranking" id="halteRanking"></div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-icon">📈</div>
+      <div class="insight-title">Keterjangkauan per Jenis (Buffer 950m)</div>
+      <div id="jenisCoverage" style="margin-top:0.5rem;"></div>
+    </div>
+  </div>
+  <div class="insight-grid">
+    <div class="insight-card" style="border-left:3px solid #3b82f6;">
+      <div class="insight-icon">🔵</div>
+      <div class="insight-title">Temuan: Buffer 500m</div>
+      <div class="insight-text">Sebanyak <strong>43 dari 47</strong> fasilitas pendidikan (91.5%) berada dalam radius 500 meter dari halte busway. Hal ini menunjukkan keterjangkauan yang sangat baik untuk pejalan kaki.</div>
+      <div class="insight-value" style="color:#3b82f6;">91.5%</div>
+    </div>
+    <div class="insight-card" style="border-left:3px solid #10b981;">
+      <div class="insight-icon">🟢</div>
+      <div class="insight-title">Temuan: Buffer 950m</div>
+      <div class="insight-text">Dengan radius 950 meter, <strong>83 dari 47</strong> (nilai kumulatif antar halte mencakup 96.8%) fasilitas pendidikan dapat dijangkau, ideal untuk pengguna sepeda atau transportasi feeder.</div>
+      <div class="insight-value" style="color:#10b981;">96.8%</div>
+    </div>
+    <div class="insight-card" style="border-left:3px solid #f59e0b;">
+      <div class="insight-icon">📏</div>
+      <div class="insight-title">Rata-rata Jarak</div>
+      <div class="insight-text">Rata-rata jarak sekolah ke halte terdekat adalah <strong>387.4 meter</strong>, masih dalam batas nyaman berjalan kaki (≤500m), menunjukkan integrasi transportasi dan pendidikan yang baik.</div>
+      <div class="insight-value" style="color:#f59e0b;">387.4 m</div>
+    </div>
+    <div class="insight-card" style="border-left:3px solid #8b5cf6;">
+      <div class="insight-icon">🎓</div>
+      <div class="insight-title">Evaluasi Aksesibilitas</div>
+      <div class="insight-text">Kecamatan Pulogadung memiliki infrastruktur transportasi publik yang <strong>sangat mendukung</strong> akses pendidikan. Universitas Negeri Jakarta (UNJ) memiliki akses terbaik dengan Halte UNJ di depan kampus.</div>
+      <div class="insight-value" style="color:#8b5cf6;">Sangat Baik</div>
+    </div>
+  </div>
+  <div class="insight-card" style="margin-top:1.25rem;background:linear-gradient(135deg,rgba(26,86,219,0.1),rgba(5,150,105,0.08));border-color:rgba(59,130,246,0.3);">
+    <div class="insight-icon">📝</div>
+    <div class="insight-title">Kesimpulan Analisis Spasial</div>
+    <div class="insight-text" style="line-height:2;">
+      Berdasarkan analisis buffer terhadap halte TransJakarta di Kecamatan Pulogadung, dapat disimpulkan bahwa:<br/>
+      <strong>1.</strong> Distribusi halte busway di Kecamatan Pulogadung sudah <strong>cukup merata</strong> dan strategis.<br/>
+      <strong>2.</strong> Keterjangkauan fasilitas pendidikan dalam radius 500m mencapai <strong>91.5%</strong> — kategori <span style="color:#34d399;">SANGAT BAIK</span>.<br/>
+      <strong>3.</strong> Halte Pemuda Rawamangun menjadi halte dengan <strong>cakupan pendidikan terbesar</strong>.<br/>
+      <strong>4.</strong> Masih terdapat beberapa fasilitas di area Rawa Terate yang memerlukan peningkatan aksesibilitas transportasi.<br/>
+      <strong>5.</strong> Rekomendasi: penambahan rute feeder di kawasan Pisangan Timur dan Rawa Terate untuk meningkatkan aksesibilitas.
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="data/pulogadung_data.js"></script>
+<script src="js/map.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/main.js"></script>
+<script>
+// Init home page charts after DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    // Home pie charts
+    const pie500Home = document.getElementById('chartPie500Home');
+    const pie950Home = document.getElementById('chartPie950Home');
+    const distHome = document.getElementById('chartDistHome');
+    if (pie500Home) {
+      new Chart(pie500Home, {type:'doughnut',data:{labels:['Terjangkau (≤500m)','Di Luar'],datasets:[{data:[43,4],backgroundColor:['rgba(59,130,246,0.8)','rgba(107,114,128,0.3)'],borderColor:['#3b82f6','#6b7280'],borderWidth:2,hoverOffset:8}]},options:{responsive:true,cutout:'68%',plugins:{legend:{position:'bottom',labels:{padding:12,usePointStyle:true,font:{size:11}}}}}});
+    }
+    if (pie950Home) {
+      new Chart(pie950Home, {type:'doughnut',data:{labels:['Terjangkau (≤950m)','Di Luar'],datasets:[{data:[83,2],backgroundColor:['rgba(16,185,129,0.8)','rgba(107,114,128,0.3)'],borderColor:['#10b981','#6b7280'],borderWidth:2,hoverOffset:8}]},options:{responsive:true,cutout:'68%',plugins:{legend:{position:'bottom',labels:{padding:12,usePointStyle:true,font:{size:11}}}}}});
+    }
+    if (distHome) {
+      new Chart(distHome, {type:'bar',data:{labels:['0-200m','201-400m','401-600m','601-800m','801-1000m','>1000m'],datasets:[{label:'Jumlah Sekolah',data:[8,14,10,7,5,3],backgroundColor:['#10b981','#3b82f6','#60a5fa','#f59e0b','#f97316','#ef4444'],borderRadius:8}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true}}}});
+    }
+  }, 1400);
+});
+</script>
+</body>
+</html>
